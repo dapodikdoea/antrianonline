@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Pengendali Utama Antrean - SMPN 2 Cibinong</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-6">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        <!-- HEADER -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-700 pb-4 gap-4">
+            <div>
+                <h1 class="text-3xl font-extrabold text-blue-400">PANEL UTAMA KENDALI ANTREAN</h1>
+                <p class="text-sm text-slate-400">SMPN 2 Cibinong — Dilengkapi Pengaturan Limit Jaringan & Log Waktu</p>
+            </div>
+            <button onclick="resetSistem()" class="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition cursor-pointer shadow">
+                RESET SEMUA DATA SYSTEM
+            </button>
+        </div>
+
+        <!-- BOX SETUP LIMIT DAN AWAL ANTREAN -->
+        <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Pengaturan Domisili -->
+            <div class="p-4 bg-slate-850 rounded-xl border border-blue-900/50">
+                <h3 class="text-sm font-bold uppercase text-blue-400 mb-3">⚙️ Batas & Awal Antrean DOMISILI (D)</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Mulai Dari Angka:</label>
+                        <input type="number" id="setup-d-start" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-center font-bold" value="1">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Maksimal Limit Kuota:</label>
+                        <input type="number" id="setup-d-limit" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-center font-bold" value="100">
+                    </div>
+                </div>
+            </div>
+            <!-- Pengaturan Helpdesk -->
+            <div class="p-4 bg-slate-850 rounded-xl border border-amber-900/50">
+                <h3 class="text-sm font-bold uppercase text-amber-400 mb-3">⚙️ Batas & Awal Antrean HELPDESK (H)</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Mulai Dari Angka:</label>
+                        <input type="number" id="setup-h-start" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-center font-bold" value="1">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Maksimal Limit Kuota:</label>
+                        <input type="number" id="setup-h-limit" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-center font-bold" value="50">
+                    </div>
+                </div>
+            </div>
+            <div class="md:col-span-2">
+                <button onclick="simpanPengaturan()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 rounded-xl transition shadow cursor-pointer text-sm">
+                    💾 SIMPAN & AKTIFKAN PENGATURAN LIMIT HARI INI
+                </button>
+            </div>
+        </div>
+
+        <!-- MONITOR LIVE DAN KONTROL TOMBOL PANGGIL -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- KONTROL JALUR DOMISILI -->
+            <div class="bg-slate-800 p-6 rounded-2xl border-2 border-blue-900 flex flex-col items-center justify-between space-y-4">
+                <div class="text-center">
+                    <span class="px-3 py-1 bg-blue-900/50 text-blue-300 rounded-full font-bold text-xs uppercase">Jalur Domisili</span>
+                    <div id="admin-num-D" class="text-7xl font-black text-blue-400 my-2">-</div>
+                    <p class="text-xs text-slate-400">Total Pendaftar Terdaftar: <span id="total-reg-D" class="font-bold text-white">0</span> / Limit: <span id="limit-reg-D" class="text-red-400 font-bold">0</span></p>
+                </div>
+                <div class="w-full space-y-2">
+                    <button onclick="panggilNext('domisili')" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-4 rounded-xl text-lg transition shadow-lg cursor-pointer transform active:scale-95">
+                        PANGGIL DOMISILI NEXT ➡️
+                    </button>
+                    <div class="flex gap-2">
+                        <input type="number" id="manual-D" class="w-2/3 bg-slate-700 border border-slate-600 rounded-lg text-center font-bold" placeholder="Set No Manual">
+                        <button onclick="setManual('domisili')" class="w-1/3 bg-slate-600 hover:bg-slate-500 font-bold rounded-lg text-xs cursor-pointer">Set</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KONTROL JALUR HELPDESK -->
+            <div class="bg-slate-800 p-6 rounded-2xl border-2 border-amber-900 flex flex-col items-center justify-between space-y-4">
+                <div class="text-center">
+                    <span class="px-3 py-1 bg-amber-900/50 text-amber-300 rounded-full font-bold text-xs uppercase">Jalur Helpdesk</span>
+                    <div id="admin-num-H" class="text-7xl font-black text-amber-400 my-2">-</div>
+                    <p class="text-xs text-slate-400">Total Pendaftar Terdaftar: <span id="total-reg-H" class="font-bold text-white">0</span> / Limit: <span id="limit-reg-H" class="text-red-400 font-bold">0</span></p>
+                </div>
+                <div class="w-full space-y-2">
+                    <button onclick="panggilNext('helpdesk')" class="w-full bg-amber-500 hover:bg-amber-400 text-white font-black py-4 rounded-xl text-lg transition shadow-lg cursor-pointer transform active:scale-95">
+                        PANGGIL HELPDESK NEXT ➡️
+                    </button>
+                    <div class="flex gap-2">
+                        <input type="number" id="manual-H" class="w-2/3 bg-slate-700 border border-slate-600 rounded-lg text-center font-bold" placeholder="Set No Manual">
+                        <button onclick="setManual('helpdesk')" class="w-1/3 bg-slate-600 hover:bg-slate-500 font-bold rounded-lg text-xs cursor-pointer">Set</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABEL DATA MONITOR LOG COMPLIT -->
+        <div class="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden">
+            <div class="p-4 bg-slate-750 border-b border-slate-700">
+                <h3 class="text-lg font-bold text-slate-200">Log Pendaftar Real-Time (Data Paling Baru di Atas)</h3>
+            </div>
+            <div class="overflow-x-auto max-h-96">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-700 text-slate-300 text-xs uppercase tracking-wider">
+                            <th class="p-4">Waktu Daftar</th>
+                            <th class="p-4">No. Antrean</th>
+                            <th class="p-4">Jalur</th>
+                            <th class="p-4">Nama Lengkap Siswa</th>
+                            <th class="p-4">Asal Sekolah (SD)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabel-log-admin" class="divide-y divide-slate-700 text-sm text-slate-300">
+                        <!-- Terisi dinamis -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+       const firebaseConfig = {
+  apiKey: "AIzaSyBVp866EGT-ejYKuEtrjKxcm5vsg4K0BL8",
+  authDomain: "doea02c.firebaseapp.com",
+  databaseURL: "https://doea02c-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "doea02c",
+  storageBucket: "doea02c.firebasestorage.app",
+  messagingSenderId: "179031548922",
+  appId: "1:179031548922:web:abd846f5f3b98bfa78ba43",
+  measurementId: "G-EMY0SKJ9FD"
+};
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let liveD = 0, totalD = 0, limitD = 0;
+        let liveH = 0, totalH = 0, limitH = 0;
+
+        // Baca Live status & config dari server
+        db.ref('config/domisili').on('value', snap => {
+            const data = snap.val() || {};
+            liveD = data.sekarang || 0;
+            totalD = data.total || 0;
+            limitD = data.limit || 0;
+            document.getElementById('admin-num-D').innerText = liveD ? "D-" + liveD : "OFF";
+            document.getElementById('total-reg-D').innerText = totalD;
+            document.getElementById('limit-reg-D').innerText = limitD;
+        });
+
+        db.ref('config/helpdesk').on('value', snap => {
+            const data = snap.val() || {};
+            liveH = data.sekarang || 0;
+            totalH = data.total || 0;
+            limitH = data.limit || 0;
+            document.getElementById('admin-num-H').innerText = liveH ? "H-" + liveH : "OFF";
+            document.getElementById('total-reg-H').innerText = totalH;
+            document.getElementById('limit-reg-H').innerText = limitH;
+        });
+
+        // Simpan Konfigurasi Awal
+        function simpanPengaturan() {
+            const dStart = parseInt(document.getElementById('setup-d-start').value) || 1;
+            const dLimit = parseInt(document.getElementById('setup-d-limit').value) || 100;
+            const hStart = parseInt(document.getElementById('setup-h-start').value) || 1;
+            const hLimit = parseInt(document.getElementById('setup-h-limit').value) || 50;
+
+            db.ref('config/domisili/start').set(dStart);
+            db.ref('config/domisili/limit').set(dLimit);
+            db.ref('config/helpdesk/start').set(hStart);
+            db.ref('config/helpdesk/limit').set(hLimit);
+            
+            alert("Pengaturan limit dan awal nomor antrean berhasil diaktifkan!");
+        }
+
+        // Fungsi Tombol Next Panggil
+        function panggilNext(jalur) {
+            if(jalur === 'domisili') {
+                if (liveD >= totalD) { alert("Antrean masuk untuk domisili sudah dipanggil semua!"); return; }
+                db.ref('config/domisili/sekarang').set(liveD === 0 ? parseInt(document.getElementById('setup-d-start').value) : liveD + 1);
+            } else {
+                if (liveH >= totalH) { alert("Antrean masuk untuk helpdesk sudah dipanggil semua!"); return; }
+                db.ref('config/helpdesk/sekarang').set(liveH === 0 ? parseInt(document.getElementById('setup-h-start').value) : liveH + 1);
+            }
+        }
+
+        // Fungsi Input Manual Nomor Lompat
+        function setManual(jalur) {
+            if(jalur === 'domisili') {
+                const num = parseInt(document.getElementById('manual-D').value);
+                if(num > 0 && num <= totalD) { db.ref('config/domisili/sekarang').set(num); document.getElementById('manual-D').value=""; }
+                else { alert("Nomor di luar jangkauan pendaftar!"); }
+            } else {
+                const num = parseInt(document.getElementById('manual-H').value);
+                if(num > 0 && num <= totalH) { db.ref('config/helpdesk/sekarang').set(num); document.getElementById('manual-H').value=""; }
+                else { alert("Nomor di luar jangkauan pendaftar!"); }
+            }
+        }
+
+        // Tampilkan isi Tabel Log Realtime lengkap dengan tanggal/jam masuk
+        db.ref('pendaftar').on('value', (snapshot) => {
+            const tbody = document.getElementById('tabel-log-admin');
+            tbody.innerHTML = "";
+            
+            snapshot.forEach((childSnapshot) => {
+                const data = childSnapshot.val();
+                const isAktif = (data.jalur === 'domisili' && data.nomor === liveD) || (data.jalur === 'helpdesk' && data.nomor === liveH);
+                
+                const row = `
+                    <tr class="hover:bg-slate-750 transition border-b border-slate-700 ${isAktif ? 'bg-emerald-950/50 text-emerald-300 font-bold' : ''}">
+                        <td class="p-4 text-slate-400 font-mono text-xs">${data.waktu}</td>
+                        <td class="p-4 font-bold ${data.jalur === 'domisili' ? 'text-blue-400' : 'text-amber-400'}">${data.kode_nomor}</td>
+                        <td class="p-4 uppercase text-xs font-semibold">${data.jalur}</td>
+                        <td class="p-4 font-medium">${data.nama}</td>
+                        <td class="p-4 text-slate-400">${data.sekolah}</td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('afterbegin', row);
+            });
+        });
+
+        // Reset Total Database
+        function resetSistem() {
+            if (confirm("Apakah Anda yakin ingin menghapus bersih seluruh data pendaftar dan konfigurasi?")) {
+                db.ref('/').set({
+                    config: {
+                        domisili: { sekarang: 0, total: 0, start: 1, limit: 100 },
+                        helpdesk: { sekarang: 0, total: 0, start: 1, limit: 50 }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

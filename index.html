@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antrean Online SPMB - SMPN 2 Cibinong</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+</head>
+<body class="bg-gradient-to-b from-blue-900 to-slate-900 font-sans min-h-screen flex flex-col items-center justify-center p-4 text-slate-800">
+
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 space-y-6 border-4 border-blue-400">
+        <!-- Logo & Header Sekolah -->
+        <div class="text-center border-b-2 border-gray-100 pb-4">
+            <div class="inline-block bg-blue-100 p-3 rounded-full mb-2">
+                🏫
+            </div>
+            <h1 class="text-2xl font-black text-blue-950 tracking-tight">SMPN 2 CIBINONG</h1>
+            <p class="text-sm font-semibold text-blue-600">Ambil Nomor Antrean Pelayanan SPMB</p>
+        </div>
+
+        <!-- LIVE MONITOR KEDUA JALUR -->
+        <div class="grid grid-cols-2 gap-3">
+            <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-3 text-center">
+                <p class="text-xs font-bold text-blue-700 uppercase">Domisili Dipanggil</p>
+                <div id="live-D" class="text-2xl font-black text-blue-950 mt-1">-</div>
+            </div>
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 text-center">
+                <p class="text-xs font-bold text-amber-750 uppercase">Helpdesk Dipanggil</p>
+                <div id="live-H" class="text-2xl font-black text-amber-950 mt-1">-</div>
+            </div>
+        </div>
+
+        <!-- STEP 1: PILIH JALUR ANTREAN -->
+        <div id="step-jalur" class="space-y-3">
+            <h2 class="text-center font-bold text-gray-700 text-base mb-2">Silakan Sentuh/Klik Jalur Anda:</h2>
+            <button onclick="pilihJalur('domisili')" class="w-full bg-blue-600 hover:bg-blue-700 text-white p-5 rounded-2xl transition shadow-md active:scale-95 text-left flex items-center justify-between cursor-pointer">
+                <div>
+                    <span class="block text-xl font-black">🔵 JALUR DOMISILI</span>
+                    <span class="block text-xs text-blue-100 mt-0.5">Untuk penyerahan berkas & verifikasi domisili</span>
+                </div>
+                <span class="text-2xl">➔</span>
+            </button>
+            <button onclick="pilihJalur('helpdesk')" class="w-full bg-amber-500 hover:bg-amber-600 text-white p-5 rounded-2xl transition shadow-md active:scale-95 text-left flex items-center justify-between cursor-pointer">
+                <div>
+                    <span class="block text-xl font-black">🟡 JALUR HELPDESK</span>
+                    <span class="block text-xs text-amber-100 mt-0.5">Pusat bantuan kendala/informasi pendaftaran</span>
+                </div>
+                <span class="text-2xl">➔</span>
+            </button>
+        </div>
+
+        <!-- STEP 2: FORM ISI DATA (Awalnya tersembunyi) -->
+        <div id="step-form" class="hidden space-y-4">
+            <div class="flex items-center gap-2">
+                <button onclick="kembaliKeJalur()" class="bg-gray-200 text-gray-700 px-3 py-1 rounded-full font-bold text-xs hover:bg-gray-300">⬅ Kembali</button>
+                <span id="badge-jalur" class="text-xs font-bold px-3 py-1 rounded-full uppercase"></span>
+            </div>
+            <h2 class="text-lg font-bold text-gray-800">Isi Data Calon Siswa:</h2>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1">Nama Lengkap Anak</label>
+                <input type="text" id="input-nama" class="w-full px-4 py-3 border-2 border-gray-300 rounded-xl font-medium focus:border-blue-500 focus:outline-none uppercase text-base" placeholder="KETIK NAMA ANAK DI SINI">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1">Asal Sekolah (SD)</label>
+                <input type="text" id="input-sekolah" class="w-full px-4 py-3 border-2 border-gray-300 rounded-xl font-medium focus:border-blue-500 focus:outline-none uppercase text-base" placeholder="CONTOH: SDN 01 CIBINONG">
+            </div>
+            <button onclick="submitData()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 rounded-xl transition text-lg shadow-lg cursor-pointer">
+                AMBIL NOMOR ANTREAN
+            </button>
+        </div>
+
+        <!-- STEP 3: TAMPILAN TIKET SUKSES -->
+        <div id="step-tiket" class="hidden text-center space-y-5">
+            <div class="bg-emerald-50 border-4 border-emerald-300 rounded-2xl p-5 shadow-inner">
+                <p class="text-emerald-850 font-black text-lg">🎉 AMBIL ANTREAN BERHASIL!</p>
+                <p class="text-xs text-gray-500 mt-1">Simpan nomor ini & tunjukkan ke petugas:</p>
+                <div id="tiket-nomor" class="text-7xl font-black text-emerald-600 tracking-wider my-3 animate-bounce">D-01</div>
+                <div class="bg-white rounded-xl p-3 border border-emerald-200 text-left space-y-1 text-sm text-gray-700 font-semibold">
+                    <p>👦 Nama: <span id="tiket-nama" class="font-bold text-gray-900"></span></p>
+                    <p>🏫 Asal SD: <span id="tiket-sekolah" class="font-bold text-gray-900"></span></p>
+                </div>
+            </div>
+            <p class="text-sm font-bold text-red-600 animate-pulse bg-red-50 p-2 rounded-xl">📢 Layar HP Jangan Ditutup ya Bu/Pak!</p>
+            <p class="text-sm font-bold text-red-600 animate-pulse bg-red-50 p-2 rounded-xl">📢 Harap di Screenshoot terlebih dahulu untuk menunjukkan bukti</p>
+        </div>
+    </div>
+
+    <script>
+        // Konfigurasi Firebase Anda
+       const firebaseConfig = {
+  apiKey: "AIzaSyBVp866EGT-ejYKuEtrjKxcm5vsg4K0BL8",
+  authDomain: "doea02c.firebaseapp.com",
+  databaseURL: "https://doea02c-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "doea02c",
+  storageBucket: "doea02c.firebasestorage.app",
+  messagingSenderId: "179031548922",
+  appId: "1:179031548922:web:abd846f5f3b98bfa78ba43",
+  measurementId: "G-EMY0SKJ9FD"
+};
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let jalurDipilih = "";
+
+        // Pantau nomor yang sedang dipanggil secara Live
+        db.ref('config/domisili/sekarang').on('value', snap => {
+            document.getElementById('live-D').innerText = snap.val() ? "D-" + snap.val() : "-";
+        });
+        db.ref('config/helpdesk/sekarang').on('value', snap => {
+            document.getElementById('live-H').innerText = snap.val() ? "H-" + snap.val() : "-";
+        });
+
+        function pilihJalur(jalur) {
+            jalurDipilih = jalur;
+            document.getElementById('step-jalur').classList.add('hidden');
+            document.getElementById('step-form').classList.remove('hidden');
+            
+            const badge = document.getElementById('badge-jalur');
+            if(jalur === 'domisili') {
+                badge.innerText = "Jalur Domisili";
+                badge.className = "text-xs font-bold px-3 py-1 rounded-full uppercase bg-blue-100 text-blue-700";
+            } else {
+                badge.innerText = "Jalur Helpdesk";
+                badge.className = "text-xs font-bold px-3 py-1 rounded-full uppercase bg-amber-100 text-amber-700";
+            }
+        }
+
+        function kembaliKeJalur() {
+            document.getElementById('step-form').classList.add('hidden');
+            document.getElementById('step-jalur').classList.remove('hidden');
+        }
+
+        function submitData() {
+            const nama = document.getElementById('input-nama').value.trim().toUpperCase();
+            const sekolah = document.getElementById('input-sekolah').value.trim().toUpperCase();
+
+            if (!nama || !sekolah) {
+                alert("Wajib diisi ya Bu/Pak, biar tidak tertukar datanya!");
+                return;
+            }
+
+            // Baca konfigurasi batas/limit jalur terlebih dahulu
+            db.ref(`config/${jalurDipilih}`).once('value', (snapshot) => {
+                const config = snapshot.val() || { start: 1, limit: 999, total: 0 };
+                
+                // Jika antrean belum diinisialisasi oleh admin
+                if (!config.start) {
+                    alert("Mohon maaf, antrean jalur ini belum dibuka oleh panitia!");
+                    return;
+                }
+
+                // Cek apakah kuota antrean hari ini sudah penuh/mencapai limit
+                if (config.total >= config.limit) {
+                    alert(`Mohon maaf, antrean Jalur ${jalurDipilih.toUpperCase()} hari ini sudah penuh (Batas: ${config.limit}). Silakan hubungi panitia.`);
+                    return;
+                }
+
+                // Jalankan transaksi counter nomor urut baru
+                db.ref(`config/${jalurDipilih}/total`).transaction((currentValue) => {
+                    if (currentValue === null || currentValue === 0) {
+                        return config.start; // Mulai dari angka setingan admin
+                    }
+                    return currentValue + 1;
+                }, (error, committed, txSnapshot) => {
+                    if (committed) {
+                        const nomorUrut = txSnapshot.val();
+                        const kodeJalur = jalurDipilih === 'domisili' ? 'D' : 'H';
+                        const nomorAntreanLengkap = `${kodeJalur}-${nomorUrut}`;
+                        
+                        // Buat data waktu real-time komputer pendaftar
+                        const waktuSekarang = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+
+                        // Simpan data pendaftar komplit ke database
+                        db.ref('pendaftar').push({
+                            nama: nama,
+                            sekolah: sekolah,
+                            jalur: jalurDipilih,
+                            nomor: nomorUrut,
+                            kode_nomor: nomorAntreanLengkap,
+                            waktu: waktuSekarang
+                        });
+
+                        // Tampilkan Tiket Sukses
+                        document.getElementById('step-form').classList.add('hidden');
+                        document.getElementById('step-tiket').classList.remove('hidden');
+                        document.getElementById('tiket-nomor').innerText = nomorAntreanLengkap;
+                        document.getElementById('tiket-nama').innerText = nama;
+                        document.getElementById('tiket-sekolah').innerText = sekolah;
+                        
+                        // Ganti warna nomor sesuai jalur agar panitia mudah membedakan screenshot
+                        document.getElementById('tiket-nomor').className = `text-7xl font-black tracking-wider my-3 animate-bounce ${jalurDipilih === 'domisili' ? 'text-blue-600' : 'text-amber-500'}`;
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+</html>
